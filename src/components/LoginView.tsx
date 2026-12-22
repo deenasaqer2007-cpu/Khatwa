@@ -46,7 +46,7 @@ export function LoginView({ onLogin, error }: LoginViewProps) {
               أدخل رقمك الجامعي واسمك فقط للانضمام إلى تحدي الخطوات التلقائي والمنافسة مع أصدقائك.
             </p>
 
-            <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+            <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
               <div>
                 <label
                   htmlFor="login-uid"
@@ -105,8 +105,7 @@ export function LoginView({ onLogin, error }: LoginViewProps) {
 
               <button
                 type="submit"
-                disabled={!universityId.trim() || !name.trim()}
-                className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-teal-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-700 active:scale-[0.99] disabled:opacity-50 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
+                className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-teal-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-700 active:scale-[0.99] dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
               >
                 دخول إلى المنافسة
               </button>
