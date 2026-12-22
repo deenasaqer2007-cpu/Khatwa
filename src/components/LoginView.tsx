@@ -2,22 +2,31 @@ import { useState, type FormEvent } from 'react';
 import { Footprints, Smartphone, Trophy } from 'lucide-react';
 
 interface LoginViewProps {
-  onLogin: (universityId: string, name: string) => Promise<void>;
-  loading: boolean;
+  onLogin: (universityId: string, name: string) => void;
   error: string | null;
 }
 
 const HERO_IMAGE = '/src/assets/images/meu_jordan_campus_1797849084639.jpg';
 
-export function LoginView({ onLogin, loading, error }: LoginViewProps) {
+export function LoginView({ onLogin, error }: LoginViewProps) {
   const [universityId, setUniversityId] = useState('');
   const [name, setName] = useState('');
+  const [localError, setLocalError] = useState<string | null>(null);
   const [imgError, setImgError] = useState(false);
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    await onLogin(universityId, name);
+    const cleanUid = universityId.trim();
+    const cleanName = name.trim();
+    if (!cleanUid || !cleanName) {
+      setLocalError('يرجى إدخال الرقم الجامعي والاسم للمتابعة إلى المنافسة.');
+      return;
+    }
+    setLocalError(null);
+    onLogin(cleanUid, cleanName);
   };
+
+  const displayError = localError || error;
 
   return (
     <div className="min-h-screen bg-[#F6F8F9] dark:bg-slate-950">
@@ -53,7 +62,10 @@ export function LoginView({ onLogin, loading, error }: LoginViewProps) {
                   autoComplete="username"
                   maxLength={24}
                   value={universityId}
-                  onChange={(e) => setUniversityId(e.target.value)}
+                  onChange={(e) => {
+                    setUniversityId(e.target.value);
+                    if (localError) setLocalError(null);
+                  }}
                   placeholder="202410482"
                   className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-right text-base font-semibold tracking-wide text-slate-900 tabular-nums placeholder:font-normal placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 />
@@ -71,30 +83,32 @@ export function LoginView({ onLogin, loading, error }: LoginViewProps) {
                   type="text"
                   required
                   autoComplete="name"
-                  minLength={2}
                   maxLength={50}
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (localError) setLocalError(null);
+                  }}
                   placeholder="مثال: أحمد العتيبي"
                   className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 />
               </div>
 
-              {error && (
+              {displayError && (
                 <div
                   role="alert"
                   className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
                 >
-                  {error}
+                  {displayError}
                 </div>
               )}
 
               <button
                 type="submit"
-                disabled={loading || !universityId.trim() || !name.trim()}
+                disabled={!universityId.trim() || !name.trim()}
                 className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-teal-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-700 active:scale-[0.99] disabled:opacity-50 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
               >
-                {loading ? 'جارٍ الدخول...' : 'دخول إلى المنافسة'}
+                دخول إلى المنافسة
               </button>
             </form>
 

@@ -14,21 +14,20 @@ import { PhoneSensorView } from './components/PhoneSensorView';
 import { PrintablePdfReport } from './components/PrintablePdfReport';
 import { ProfileModal } from './components/ProfileModal';
 import type { AppTab, DashboardPayload, LeaderboardPayload } from './types/fitness';
-import {
-  fetchLeaderboard,
-  fetchMyDashboard,
-  loginWithUniversityId,
-  syncSensorSteps,
-  updateMyProfile,
-  type UpdateProfilePayload,
-} from './utils/api';
+import type { UpdateProfilePayload } from './utils/api';
 import { getTodayKey } from './utils/calculations';
+import {
+  buildLocalLeaderboard,
+  getLocalDashboard,
+  localLoginStudent,
+  syncLocalSensorSteps,
+  updateLocalProfile,
+} from './utils/localSession';
 
 export default function App() {
-  // Keep session Bearer token strictly in memory (React state)
-  const [token, setToken] = useState<string | null>(null);
   const [dashboard, setDashboard] = useState<DashboardPayload | null>(null);
-  const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
+  const [activeTab, setActiveTab] = useState<AppTab>('leaderboard');
+  const [leaderboardRefreshTick, setLeaderboardRefreshTick] = useState(0);
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem('khatwa_theme') === 'dark';
@@ -37,7 +36,6 @@ export default function App() {
     }
   });
 
-  const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -64,50 +62,37 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  const handleLogin = useCallback(async (universityId: string, name: string) => {
-    setLoginLoading(true);
-    setLoginError(null);
-    try {
-      const res = await loginWithUniversityId(universityId, name);
-      setToken(res.token);
-      setDashboard({
-        student: res.student,
-        today: res.today,
-        weekTotals: res.weekTotals,
-        allTimeTotals: res.allTimeTotals,
-        weekly: res.weekly,
-        streakDays: res.streakDays,
-        recentLogs: res.recentLogs,
-        rankToday: res.rankToday,
-        totalStudents: res.totalStudents,
-        todaySteps: res.todaySteps,
-      });
-      setActiveTab('dashboard');
-    } catch (err) {
-      setLoginError(err instanceof Error ? err.message : 'تعذر تسجيل الدخول.');
-    } finally {
-      setLoginLoading(false);
+  // Local client-side login validation: no server call required
+  const handleLogin = useCallback((universityId: string, name: string) => {
+    const cleanUid = universityId.trim();
+    const cleanName = name.trim();
+
+    if (!cleanUid || !cleanName) {
+      setLoginError('يرجى إدخال الرقم الجامعي والاسم للمتابعة إلى المنافسة.');
+      return;
     }
+
+    setLoginError(null);
+    const localData = localLoginStudent(cleanUid, cleanName);
+    setDashboard(localData);
+    setActiveTab('leaderboard');
+    setLeaderboardRefreshTick((n) => n + 1);
   }, []);
 
   const handleLogout = useCallback(() => {
-    setToken(null);
     setDashboard(null);
-    setActiveTab('dashboard');
+    setActiveTab('leaderboard');
     setLoginError(null);
   }, []);
 
-  const refreshDashboard = useCallback(async () => {
-    if (!token) return;
-    try {
-      const data = await fetchMyDashboard(token);
-      setDashboard(data);
-    } catch {
-      // If session expired, return to login
-      setToken(null);
-      setDashboard(null);
+  const refreshDashboard = useCallback(() => {
+    if (!dashboard) return;
+    const updated = getLocalDashboard(dashboard.student.id);
+    if (updated) {
+      setDashboard(updated);
+      setLeaderboardRefreshTick((n) => n + 1);
     }
-  }, [token]);
+  }, [dashboard]);
 
   const handleSyncBatch = useCallback(
     async (payload: {
@@ -116,20 +101,22 @@ export default function App() {
       durationSec: number;
       avgCadence: number;
     }) => {
-      if (!token) return;
-      const updated = await syncSensorSteps(token, payload);
+      if (!dashboard) return;
+      const updated = syncLocalSensorSteps(dashboard.student.id, payload);
       setDashboard(updated);
+      setLeaderboardRefreshTick((n) => n + 1);
     },
-    [token],
+    [dashboard],
   );
 
   const handleSaveProfile = useCallback(
     async (payload: UpdateProfilePayload) => {
-      if (!token) return;
+      if (!dashboard) return;
       setSavingProfile(true);
       try {
-        const updated = await updateMyProfile(token, payload);
+        const updated = updateLocalProfile(dashboard.student.id, payload);
         setDashboard(updated);
+        setLeaderboardRefreshTick((n) => n + 1);
         setToast('تم تحديث بياناتك وأهدافك بنجاح.');
       } catch (err) {
         setToast(err instanceof Error ? err.message : 'تعذر حفظ التغييرات.');
@@ -137,34 +124,28 @@ export default function App() {
         setSavingProfile(false);
       }
     },
-    [token],
+    [dashboard],
   );
 
-  const handleExportPdf = useCallback(async () => {
-    if (!token || !dashboard) return;
-    try {
-      const board = await fetchLeaderboard(token, 'university', 'today');
-      setPdfLeaderboard(board);
-    } catch {
-      setPdfLeaderboard(null);
-    }
+  const handleExportPdf = useCallback(() => {
+    if (!dashboard) return;
+    const board = buildLocalLeaderboard(dashboard.student.id, 'university', 'today');
+    setPdfLeaderboard(board);
     const prevTitle = document.title;
     document.title = `تقرير-خطوة-${dashboard.student.universityId}-${getTodayKey()}`;
-    // Wait one tick for React to flush the leaderboard snapshot into PrintablePdfReport
     window.setTimeout(() => {
       window.print();
       window.setTimeout(() => {
         document.title = prevTitle;
       }, 400);
     }, 80);
-  }, [token, dashboard]);
+  }, [dashboard]);
 
-  // Unauthenticated gate: University ID + Name login screen
-  if (!token || !dashboard) {
+  // Unauthenticated gate: local University ID + Name login screen
+  if (!dashboard) {
     return (
       <LoginView
         onLogin={handleLogin}
-        loading={loginLoading}
         error={loginError}
       />
     );
@@ -198,9 +179,9 @@ export default function App() {
 
           {activeTab === 'leaderboard' && (
             <LeaderboardView
-              token={token}
               student={dashboard.student}
-              onFriendCountChange={() => void refreshDashboard()}
+              refreshTick={leaderboardRefreshTick}
+              onFriendCountChange={refreshDashboard}
             />
           )}
 
@@ -208,15 +189,14 @@ export default function App() {
             <AnalyticsView
               dashboard={dashboard}
               onOpenDocs={() => setActiveTab('docs')}
-              onExportPdf={() => void handleExportPdf()}
+              onExportPdf={handleExportPdf}
             />
           )}
 
           {activeTab === 'docs' && (
             <GoogleDocsView
               dashboard={dashboard}
-              appToken={token}
-              onExportPdf={() => void handleExportPdf()}
+              onExportPdf={handleExportPdf}
             />
           )}
         </main>

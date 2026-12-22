@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import type { DashboardPayload } from '../types/fitness';
-import { fetchLeaderboard } from '../utils/api';
+import { buildLocalLeaderboard } from '../utils/localSession';
 import { getTodayKey } from '../utils/calculations';
 import {
   initGoogleAuth,
@@ -34,7 +34,6 @@ import {
 
 interface GoogleDocsViewProps {
   dashboard: DashboardPayload;
-  appToken: string;
   onExportPdf: () => void;
 }
 
@@ -87,7 +86,7 @@ function GoogleSignInButton({
   );
 }
 
-export function GoogleDocsView({ dashboard, appToken, onExportPdf }: GoogleDocsViewProps) {
+export function GoogleDocsView({ dashboard, onExportPdf }: GoogleDocsViewProps) {
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [needsAuth, setNeedsAuth] = useState(true);
   const [googleUser, setGoogleUser] = useState<User | null>(null);
@@ -205,15 +204,10 @@ export function GoogleDocsView({ dashboard, appToken, onExportPdf }: GoogleDocsV
     void loadDocs(undefined, searchQuery);
   };
 
-  const buildCurrentReport = async () => {
-    let leaderboard = null;
-    if (includeLeaderboard) {
-      try {
-        leaderboard = await fetchLeaderboard(appToken, 'university', 'today');
-      } catch {
-        leaderboard = null;
-      }
-    }
+  const buildCurrentReport = () => {
+    const leaderboard = includeLeaderboard
+      ? buildLocalLeaderboard(dashboard.student.id, 'university', 'today')
+      : null;
     return buildFitnessReportText(dashboard, {
       includeWeekly,
       includeSessions,
@@ -228,7 +222,7 @@ export function GoogleDocsView({ dashboard, appToken, onExportPdf }: GoogleDocsV
     setStatusBanner(null);
     setLastCreatedDoc(null);
     try {
-      const reportText = await buildCurrentReport();
+      const reportText = buildCurrentReport();
       const created = await createFitnessReportDoc(googleToken, docTitle, reportText);
       setLastCreatedDoc(created);
       setStatusBanner({
@@ -308,7 +302,7 @@ export function GoogleDocsView({ dashboard, appToken, onExportPdf }: GoogleDocsV
     setStatusBanner(null);
     try {
       if (pendingConfirm.type === 'append') {
-        const reportText = await buildCurrentReport();
+        const reportText = buildCurrentReport();
         await appendTextToGoogleDoc(googleToken, pendingConfirm.doc.id, reportText);
         setStatusBanner({
           type: 'ok',

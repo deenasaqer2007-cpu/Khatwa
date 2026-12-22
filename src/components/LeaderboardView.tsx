@@ -16,21 +16,21 @@ import type {
   StudentAccount,
 } from '../types/fitness';
 import {
-  addFriendByUniversityId,
-  fetchLeaderboard,
-  removeFriend,
-} from '../utils/api';
+  addLocalFriend,
+  buildLocalLeaderboard,
+  removeLocalFriend,
+} from '../utils/localSession';
 import { formatDecimal, formatNumber } from '../utils/calculations';
 
 interface LeaderboardViewProps {
-  token: string;
   student: StudentAccount;
+  refreshTick: number;
   onFriendCountChange: () => void;
 }
 
 export function LeaderboardView({
-  token,
   student,
+  refreshTick,
   onFriendCountChange,
 }: LeaderboardViewProps) {
   const [scope, setScope] = useState<LeaderboardScope>('university');
@@ -46,11 +46,11 @@ export function LeaderboardView({
   const [copiedInvite, setCopiedInvite] = useState(false);
 
   const loadBoard = useCallback(
-    async (silent = false) => {
+    (silent = false) => {
       if (!silent) setLoading(true);
       setError(null);
       try {
-        const res = await fetchLeaderboard(token, scope, period);
+        const res = buildLocalLeaderboard(student.id, scope, period);
         setData(res);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'تعذر تحميل الترتيب.');
@@ -58,35 +58,27 @@ export function LeaderboardView({
         if (!silent) setLoading(false);
       }
     },
-    [token, scope, period],
+    [student.id, scope, period],
   );
 
   useEffect(() => {
-    void loadBoard();
-  }, [loadBoard]);
+    loadBoard();
+  }, [loadBoard, refreshTick]);
 
-  // Light periodic refresh every 20 seconds so friends' competition stays live
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      void loadBoard(true);
-    }, 20000);
-    return () => window.clearInterval(id);
-  }, [loadBoard]);
-
-  const handleAddFriend = async (e: FormEvent) => {
+  const handleAddFriend = (e: FormEvent) => {
     e.preventDefault();
     if (!friendUid.trim()) return;
     setAddingFriend(true);
     setFriendMessage(null);
     try {
-      const res = await addFriendByUniversityId(token, friendUid.trim());
+      const res = addLocalFriend(student.id, friendUid.trim());
       setFriendMessage({
         type: 'ok',
-        text: `تمت إضافة «${res.friend.name}» إلى قائمة منافسيك بنجاح.`,
+        text: `تمت إضافة «${res.name}» إلى قائمة منافسيك بنجاح.`,
       });
       setFriendUid('');
       onFriendCountChange();
-      await loadBoard(true);
+      loadBoard(true);
     } catch (err) {
       setFriendMessage({
         type: 'err',
@@ -97,13 +89,13 @@ export function LeaderboardView({
     }
   };
 
-  const handleRemoveFriend = async (entry: LeaderboardEntry) => {
+  const handleRemoveFriend = (entry: LeaderboardEntry) => {
     try {
-      await removeFriend(token, entry.id);
+      removeLocalFriend(student.id, entry.id);
       onFriendCountChange();
-      await loadBoard(true);
+      loadBoard(true);
     } catch {
-      // Ignore silently or keep current state
+      // Ignore silently
     }
   };
 
@@ -349,7 +341,7 @@ export function LeaderboardView({
             جدول الترتيب ({periodLabel})
           </h2>
           <span className="text-xs text-slate-500 dark:text-slate-400">
-            يتحدث تلقائياً كل 20 ثانية
+            يتحدث تلقائياً ومباشرة من المتصفح
           </span>
         </div>
 
