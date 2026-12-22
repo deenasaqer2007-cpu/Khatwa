@@ -1,0 +1,6 @@
+{
+  "name": "خطوة — متتبع الخطوات والسعرات لطلاب الجامعة",
+  "description": "تطبيق عربي عملي لحساب عدد الخطوات اليومية والسعرات الحرارية المحروقة والمسافة، مصمم خصيصاً لروتين طلاب الجامعة ومشاوير الحرم الجامعي.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
