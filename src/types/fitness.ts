@@ -2,7 +2,7 @@ export type ActivityType = 'casual' | 'campus' | 'brisk' | 'jog';
 
 export type Gender = 'male' | 'female';
 
-export type AppTab = 'dashboard' | 'sensor' | 'leaderboard' | 'analytics' | 'docs';
+export type AppTab = 'dashboard' | 'sensor' | 'leaderboard' | 'analytics';
 
 export type LeaderboardScope = 'university' | 'friends';
 export type LeaderboardPeriod = 'today' | 'week' | 'all';

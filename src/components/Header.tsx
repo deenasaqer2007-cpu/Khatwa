@@ -1,4 +1,4 @@
-import { BarChart3, FileText, Footprints, Home, Smartphone, Trophy } from 'lucide-react';
+import { BarChart3, Footprints, Home, Smartphone, Trophy } from 'lucide-react';
 import type { AppTab } from '../types/fitness';
 
 interface HeaderProps {
@@ -11,7 +11,6 @@ const NAV_ITEMS: { id: AppTab; label: string; mobileLabel: string; icon: typeof 
   { id: 'sensor', label: 'عداد الهاتف', mobileLabel: 'الهاتف', icon: Smartphone },
   { id: 'leaderboard', label: 'المنافسة', mobileLabel: 'المنافسة', icon: Trophy },
   { id: 'analytics', label: 'الإحصائيات', mobileLabel: 'الإحصائيات', icon: BarChart3 },
-  { id: 'docs', label: 'المستندات', mobileLabel: 'مستندات', icon: FileText },
 ];
 
 export function Header({ activeTab, onSelectTab }: HeaderProps) {
@@ -76,7 +75,7 @@ export function Header({ activeTab, onSelectTab }: HeaderProps) {
         aria-label="التنقل السريع"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 backdrop-blur-md pb-safe dark:border-slate-800 dark:bg-slate-950/95 md:hidden"
       >
-        <div className="grid h-16 grid-cols-5 items-center">
+        <div className="grid h-16 grid-cols-4 items-center">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;

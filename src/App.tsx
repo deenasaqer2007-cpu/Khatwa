@@ -6,7 +6,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnalyticsView } from './components/AnalyticsView';
 import { DashboardView } from './components/DashboardView';
-import { GoogleDocsView } from './components/GoogleDocsView';
 import { Header } from './components/Header';
 import { LeaderboardView } from './components/LeaderboardView';
 import { LoginView } from './components/LoginView';
@@ -23,7 +22,7 @@ import {
 
 export default function App() {
   const [dashboard, setDashboard] = useState<DashboardPayload | null>(null);
-  const [activeTab, setActiveTab] = useState<AppTab>('leaderboard');
+  const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
   const [leaderboardRefreshTick, setLeaderboardRefreshTick] = useState(0);
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
@@ -64,20 +63,20 @@ export default function App() {
     const cleanName = name.trim();
 
     if (!cleanUid || !cleanName) {
-      setLoginError('يرجى إدخال الرقم الجامعي والاسم للمتابعة إلى المنافسة.');
+      setLoginError('يرجى إدخال الرقم الجامعي والاسم للمتابعة.');
       return;
     }
 
     setLoginError(null);
     const localData = localLoginStudent(cleanUid, cleanName);
     setDashboard(localData);
-    setActiveTab('leaderboard');
+    setActiveTab('dashboard');
     setLeaderboardRefreshTick((n) => n + 1);
   }, []);
 
   const handleLogout = useCallback(() => {
     setDashboard(null);
-    setActiveTab('leaderboard');
+    setActiveTab('dashboard');
     setLoginError(null);
   }, []);
 
@@ -168,10 +167,6 @@ export default function App() {
 
         {activeTab === 'analytics' && (
           <AnalyticsView dashboard={dashboard} />
-        )}
-
-        {activeTab === 'docs' && (
-          <GoogleDocsView dashboard={dashboard} />
         )}
       </main>
 

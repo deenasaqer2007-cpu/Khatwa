@@ -19,7 +19,7 @@ export function LoginView({ onLogin, error }: LoginViewProps) {
     const cleanUid = universityId.trim();
     const cleanName = name.trim();
     if (!cleanUid || !cleanName) {
-      setLocalError('يرجى إدخال الرقم الجامعي والاسم للمتابعة إلى المنافسة.');
+      setLocalError('يرجى إدخال الرقم الجامعي والاسم للمتابعة.');
       return;
     }
     setLocalError(null);
@@ -107,7 +107,7 @@ export function LoginView({ onLogin, error }: LoginViewProps) {
                 type="submit"
                 className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-teal-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-700 active:scale-[0.99] dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
               >
-                دخول إلى المنافسة
+                تسجيل الدخول
               </button>
             </form>
 
