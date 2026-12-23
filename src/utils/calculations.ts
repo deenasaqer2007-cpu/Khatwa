@@ -1,7 +1,6 @@
 import type {
   ActivityMeta,
   ActivityType,
-  SensorSessionLog,
   StudentAccount,
 } from '../types/fitness';
 
@@ -175,27 +174,4 @@ export function formatStopwatch(totalSeconds: number): string {
   const secs = totalSeconds % 60;
   const pad = (v: number) => String(v).padStart(2, '0');
   return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
-}
-
-export function exportSessionsToCSV(logs: SensorSessionLog[], universityId: string): void {
-  const header = ['التاريخ', 'الوقت', 'نوع النشاط', 'الخطوات', 'السعرات الحرارية', 'المسافة (كم)', 'المدة (دقيقة)'];
-  const rows = logs.map((l) => [
-    l.date,
-    l.time,
-    ACTIVITY_META[l.type].label,
-    l.steps,
-    l.calories,
-    l.distanceKm,
-    l.durationMin,
-  ]);
-  const csvContent = '\uFEFF' + [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `khatwa-${universityId}-${getTodayKey()}.csv`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
 }

@@ -71,10 +71,10 @@ export function LeaderboardView({
     setAddingFriend(true);
     setFriendMessage(null);
     try {
-      const res = addLocalFriend(student.id, friendUid.trim());
+      addLocalFriend(student.id, friendUid.trim());
       setFriendMessage({
         type: 'ok',
-        text: `تمت إضافة «${res.name}» إلى قائمة منافسيك بنجاح.`,
+        text: 'تمت إضافة الصديق إلى قائمة منافسيك بنجاح.',
       });
       setFriendUid('');
       onFriendCountChange();
@@ -315,11 +315,13 @@ export function LeaderboardView({
 
                 <div className="mt-3">
                   <div className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
-                    {entry.name} {entry.isMe ? '(أنت)' : ''}
+                    {entry.isMe ? 'أنت' : `منافس #${entry.rank}`}
                   </div>
-                  <div className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
-                    {entry.major || entry.universityIdDisplay}
-                  </div>
+                  {entry.isMe && entry.major && (
+                    <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      {entry.major}
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-4 font-display text-3xl font-bold text-slate-900 tabular-nums dark:text-slate-50">
@@ -395,29 +397,18 @@ export function LeaderboardView({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className="truncate text-sm font-bold text-slate-900 dark:text-slate-50">
-                          {entry.name}
+                          {entry.isMe ? 'أنت' : `منافس #${entry.rank}`}
                         </span>
-                        {entry.isMe && (
-                          <span className="text-xs font-semibold text-teal-700 dark:text-teal-400">
-                            · أنت
-                          </span>
-                        )}
                       </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500 tabular-nums dark:text-slate-400">
-                        <span>{entry.universityIdDisplay}</span>
-                        {entry.major && (
-                          <>
+                      {(entry.isMe && entry.major) || goalPct !== null ? (
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                          {entry.isMe && entry.major && <span>{entry.major}</span>}
+                          {entry.isMe && entry.major && goalPct !== null && (
                             <span aria-hidden="true">·</span>
-                            <span>{entry.major}</span>
-                          </>
-                        )}
-                        {goalPct !== null && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span>{goalPct}% من هدف اليوم</span>
-                          </>
-                        )}
-                      </div>
+                          )}
+                          {goalPct !== null && <span>{goalPct}% من هدف اليوم</span>}
+                        </div>
+                      ) : null}
                     </div>
                   </div>
 
@@ -438,7 +429,7 @@ export function LeaderboardView({
                       <button
                         type="button"
                         onClick={() => void handleRemoveFriend(entry)}
-                        aria-label={`إزالة ${entry.name} من الأصدقاء`}
+                        aria-label={`إزالة منافس #${entry.rank} من الأصدقاء`}
                         className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
                       >
                         <UserMinus className="h-4 w-4" aria-hidden="true" />

@@ -161,11 +161,6 @@ function nameComparisonKey(name: string): string {
   return name.toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-function maskUniversityId(uid: string): string {
-  if (uid.length <= 4) return '••••';
-  return `•••${uid.slice(-4)}`;
-}
-
 function isValidUniversityId(uid: string): boolean {
   return /^[A-Z0-9-]{4,24}$/.test(uid);
 }
@@ -625,9 +620,9 @@ app.post('/api/friends/add', requireAuth, (req: AuthedRequest, res: Response) =>
   res.json({
     friend: {
       id: target.id,
-      name: target.name,
-      universityIdMasked: maskUniversityId(target.universityId),
-      major: target.major,
+      name: 'منافس',
+      universityIdMasked: '',
+      major: '',
     },
     friendsCount: me.friends.length,
   });
@@ -669,9 +664,9 @@ app.get('/api/leaderboard', requireAuth, (req: AuthedRequest, res: Response) => 
       const isFriend = me.friends.includes(s.id);
       return {
         id: s.id,
-        name: s.name,
-        major: s.major,
-        universityIdDisplay: isMe ? s.universityId : maskUniversityId(s.universityId),
+        name: '',
+        major: isMe ? s.major : '',
+        universityIdDisplay: '',
         steps: totals.steps,
         calories: totals.calories,
         distanceKm: totals.distanceKm,
@@ -684,12 +679,16 @@ app.get('/api/leaderboard', requireAuth, (req: AuthedRequest, res: Response) => 
     .sort((a, b) => {
       if (b.steps !== a.steps) return b.steps - a.steps;
       if (b.calories !== a.calories) return b.calories - a.calories;
-      return a.name.localeCompare(b.name, 'ar');
+      return a.id.localeCompare(b.id);
     })
-    .map((entry, idx) => ({
-      ...entry,
-      rank: idx + 1,
-    }));
+    .map((entry, idx) => {
+      const rank = idx + 1;
+      return {
+        ...entry,
+        rank,
+        name: entry.isMe ? 'أنت' : `منافس #${rank}`,
+      };
+    });
 
   const myEntry = entries.find((e) => e.isMe) || null;
   const leader = entries[0] || null;

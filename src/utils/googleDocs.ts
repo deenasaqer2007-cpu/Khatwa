@@ -222,8 +222,9 @@ export function buildFitnessReportText(
   if (options.leaderboard && options.leaderboard.entries.length > 0) {
     lines.push(`ترتيب المنافسة الحالي (اليوم):`);
     for (const entry of options.leaderboard.entries.slice(0, 10)) {
+      const label = entry.isMe ? `#${entry.rank} أنت` : `منافس #${entry.rank}`;
       lines.push(
-        `  #${entry.rank} ${entry.name}${entry.isMe ? ' (أنت)' : ''}: ${formatNumber(entry.steps)} خطوة | ${formatNumber(entry.calories)} سعرة`,
+        `  ${label}: ${formatNumber(entry.steps)} خطوة | ${formatNumber(entry.calories)} سعرة`,
       );
     }
     lines.push(``);
@@ -310,45 +311,5 @@ export async function deleteGoogleDoc(
     accessToken,
     { method: 'DELETE' },
   );
-}
-
-export async function exportGoogleDocAsPdf(
-  accessToken: string,
-  documentId: string,
-  fileName: string,
-): Promise<void> {
-  const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(documentId)}/export?mimeType=application/pdf`;
-  const res = await fetch(url, {
-    method: 'GET',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  if (!res.ok) {
-    if (res.status === 401) {
-      throw new GoogleApiError(
-        'انتهت صلاحية جلسة Google. يرجى إعادة تسجيل الدخول بحساب Google للمتابعة.',
-        401,
-      );
-    }
-    const errBody = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
-    throw new GoogleApiError(
-      errBody.error?.message || 'تعذر تصدير المستند بصيغة PDF.',
-      res.status,
-    );
-  }
-
-  const blob = await res.blob();
-  const safeBase = fileName.replace(/[\\/:*?"<>|]/g, '-').trim() || 'khatwa-report';
-  const finalName = safeBase.toLowerCase().endsWith('.pdf') ? safeBase : `${safeBase}.pdf`;
-  const objectUrl = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = objectUrl;
-  link.download = finalName;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(objectUrl);
 }
 

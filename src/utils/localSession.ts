@@ -93,11 +93,6 @@ function normalizeId(raw: string): string {
   return raw.trim().toUpperCase().replace(/\s+/g, '');
 }
 
-function maskUniversityId(uid: string): string {
-  if (uid.length <= 4) return uid;
-  return `•••${uid.slice(-4)}`;
-}
-
 function toPublicStudent(s: StoredStudent): StudentAccount {
   return {
     id: s.id,
@@ -369,9 +364,9 @@ export function buildLocalLeaderboard(
       return {
         id: s.id,
         rank: 0,
-        name: s.name,
-        major: s.major,
-        universityIdDisplay: isMe ? s.universityId : maskUniversityId(s.universityId),
+        name: '',
+        major: isMe ? s.major : '',
+        universityIdDisplay: '',
         steps: totals.steps,
         calories: totals.calories,
         distanceKm: totals.distanceKm,
@@ -384,9 +379,16 @@ export function buildLocalLeaderboard(
     .sort((a, b) => {
       if (b.steps !== a.steps) return b.steps - a.steps;
       if (b.calories !== a.calories) return b.calories - a.calories;
-      return a.name.localeCompare(b.name, 'ar');
+      return a.id.localeCompare(b.id);
     })
-    .map((entry, idx) => ({ ...entry, rank: idx + 1 }));
+    .map((entry, idx) => {
+      const rank = idx + 1;
+      return {
+        ...entry,
+        rank,
+        name: entry.isMe ? 'أنت' : `منافس #${rank}`,
+      };
+    });
 
   const myEntry = entries.find((e) => e.isMe) || null;
   const leader = entries[0] || null;
@@ -407,7 +409,7 @@ export function buildLocalLeaderboard(
 export function addLocalFriend(
   studentId: string,
   friendUniversityId: string,
-): { name: string; friendsCount: number } {
+): { friendsCount: number } {
   const store = loadStore();
   const me = store.students[studentId];
   if (!me) throw new Error('يرجى تسجيل الدخول مجدداً.');
@@ -432,7 +434,7 @@ export function addLocalFriend(
   }
 
   saveStore(store);
-  return { name: target.name, friendsCount: me.friends.length };
+  return { friendsCount: me.friends.length };
 }
 
 export function removeLocalFriend(studentId: string, friendId: string): number {

@@ -1,9 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Download, FileText } from 'lucide-react';
 import type { DashboardPayload } from '../types/fitness';
 import {
   ACTIVITY_META,
-  exportSessionsToCSV,
   formatArabicFullDate,
   formatDecimal,
   formatDurationArabic,
@@ -13,13 +11,11 @@ import {
 
 interface AnalyticsViewProps {
   dashboard: DashboardPayload;
-  onOpenDocs: () => void;
-  onExportPdf: () => void;
 }
 
 type ChartMetric = 'steps' | 'calories';
 
-export function AnalyticsView({ dashboard, onOpenDocs, onExportPdf }: AnalyticsViewProps) {
+export function AnalyticsView({ dashboard }: AnalyticsViewProps) {
   const [chartMetric, setChartMetric] = useState<ChartMetric>('steps');
   const [activeBarIndex, setActiveBarIndex] = useState<number>(6);
 
@@ -49,36 +45,6 @@ export function AnalyticsView({ dashboard, onOpenDocs, onExportPdf }: AnalyticsV
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             تطور خطواتك وسعراتك المسجلة تلقائياً عبر الهاتف خلال آخر 7 أيام.
           </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onExportPdf}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            <span>تحميل PDF</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenDocs}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-          >
-            <FileText className="h-4 w-4" aria-hidden="true" />
-            <span>Google Docs</span>
-          </button>
-
-          {recentLogs.length > 0 && (
-            <button
-              type="button"
-              onClick={() => exportSessionsToCSV(recentLogs, student.universityId)}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              <span>CSV</span>
-            </button>
-          )}
         </div>
       </div>
 
